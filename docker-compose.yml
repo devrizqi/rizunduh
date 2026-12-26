@@ -1,11 +1,4 @@
 services:
-  pot-provider:
-    image: brainicism/bgutil-ytdlp-pot-provider:latest
-    container_name: rizdownloader_pot
-    restart: unless-stopped
-    networks:
-      - rizdownloader_net
-
   backend:
     build:
       context: ./backend

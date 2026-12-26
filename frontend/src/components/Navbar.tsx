@@ -24,7 +24,6 @@ export function Navbar({ variant = "home" }: NavbarProps) {
     { href: "/", label: "Home" },
     { href: "/instagram", label: "Instagram" },
     { href: "/tiktok", label: "TikTok" },
-    { href: "/youtube", label: "YouTube" },
   ];
 
   const isHomeStyle = variant === "home";

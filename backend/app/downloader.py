@@ -32,7 +32,6 @@ QUALITY_HEIGHT_MAP = {
 SUPPORTED_HOSTS = {
     "instagram": ("instagram.com", "instagr.am"),
     "tiktok": ("tiktok.com", "vt.tiktok.com", "vm.tiktok.com"),
-    "youtube": ("youtube.com", "youtu.be", "youtube-nocookie.com"),
 }
 
 
@@ -54,7 +53,7 @@ def detect_platform(url: str) -> str:
             return platform
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
-        detail="Platform tidak didukung. Gunakan link Instagram, TikTok, atau YouTube.",
+        detail="Platform tidak didukung. Gunakan link Instagram atau TikTok.",
     )
 
 

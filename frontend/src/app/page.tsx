@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Crown, Instagram, Music2, Terminal, Youtube } from "lucide-react";
+import { ArrowRight, Check, Crown, Instagram, Music2, Terminal } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { PixelNightSky } from "@/components/PixelNightSky";
 
@@ -28,20 +28,10 @@ const PLATFORMS = [
     iconColor: "text-white border-white/25 bg-white/10",
     icon: Music2,
   },
-  {
-    name: "YouTube",
-    slug: "/youtube",
-    tag: "YT // RED_WHITE",
-    description: "Download video YouTube & Shorts hingga 4K HD atau ubah langsung menjadi audio MP3.",
-    badge: "MP4 HD • Shorts • MP3",
-    accentBorder: "hover:border-red-500",
-    iconColor: "text-red-400 border-red-500/30 bg-red-500/10",
-    icon: Youtube,
-  },
 ];
 
 const STATS = [
-  { value: "3", label: "Platform Utama" },
+  { value: "2", label: "Platform Utama" },
   { value: "0", label: "Watermark (Gratis)" },
   { value: "4K", label: "Max Resolusi Pro" },
   { value: "MP3", label: "Audio Ekstrak" },
@@ -56,10 +46,8 @@ export default function HomePage() {
     const lower = quickUrl.toLowerCase();
     if (lower.includes("instagram.com") || lower.includes("instagr.am")) {
       router.push("/instagram");
-    } else if (lower.includes("tiktok.com")) {
-      router.push("/tiktok");
     } else {
-      router.push("/youtube");
+      router.push("/tiktok");
     }
   };
 
@@ -92,7 +80,7 @@ export default function HomePage() {
               >
                 Dev_Rizqi
               </a>{" "}
-              untuk mengunduh video Instagram, TikTok tanpa watermark, dan YouTube dengan cepat dalam tampilan bertema
+              untuk mengunduh video Instagram dan TikTok tanpa watermark dengan cepat dalam tampilan bertema
               khas masing-masing platform.
             </p>
 
@@ -102,7 +90,7 @@ export default function HomePage() {
 
             {/* Role / Capability Pills */}
             <div className="mt-5 flex flex-wrap gap-2">
-              {["Instagram Reels", "TikTok No-WM", "YouTube 4K / MP3", "Docker + FFmpeg"].map((chip) => (
+              {["Instagram Reels", "TikTok No-WM", "Audio MP3", "Docker + FFmpeg"].map((chip) => (
                 <span
                   key={chip}
                   className="font-mono-dev rounded-full border border-[#262b36] bg-[#0e1422]/90 px-3 py-1 text-xs text-[#e8eaf0]"
@@ -118,7 +106,7 @@ export default function HomePage() {
                 type="url"
                 value={quickUrl}
                 onChange={(e) => setQuickUrl(e.target.value)}
-                placeholder="Tempel link IG / TikTok / YouTube untuk langsung diarahkan..."
+                placeholder="Tempel link IG atau TikTok untuk langsung diarahkan..."
                 className="flex-1 rounded-lg border border-[#262b36] bg-[#0e1422]/90 px-4 py-3 text-sm text-[#e8eaf0] placeholder-[#a0a7b8]/60 outline-none transition focus:border-[#5fd38a]"
               />
               <button
@@ -148,11 +136,11 @@ export default function HomePage() {
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <p className="font-mono-dev text-xs text-[#5fd38a]">// PILIH_PLATFORM</p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight">3 Downloader Bertema Khusus</h2>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight">2 Downloader Bertema Khusus</h2>
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               {PLATFORMS.map((p) => {
                 const Icon = p.icon;
                 return (
@@ -196,7 +184,7 @@ export default function HomePage() {
                   <Check className="h-4 w-4 text-[#5fd38a]" /> Video No-Watermark (360p, 480p, 720p)
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-[#5fd38a]" /> Ekstrak Audio MP3 dari IG, TikTok & YouTube
+                  <Check className="h-4 w-4 text-[#5fd38a]" /> Ekstrak Audio MP3 dari IG &amp; TikTok
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-[#5fd38a]" /> Tanpa batas unduhan harian
