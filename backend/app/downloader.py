@@ -59,10 +59,16 @@ def detect_platform(url: str) -> str:
 
 
 def _base_ydl_opts(work_dir: Optional[Path] = None) -> dict:
+    extractor_args: dict = {
+        "youtubepot-bgutilhttp": {
+            "base_url": ["http://pot-provider:4416"],
+        }
+    }
     opts: dict = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "extractor_args": extractor_args,
     }
     cookies_path = Path(COOKIES_FILE)
     if cookies_path.is_file() and cookies_path.stat().st_size > 0:
@@ -75,10 +81,8 @@ def _base_ydl_opts(work_dir: Optional[Path] = None) -> dict:
         else:
             opts["cookiefile"] = str(cookies_path)
     else:
-        opts["extractor_args"] = {
-            "youtube": {
-                "player_client": ["android_vr", "ios", "tv", "web"],
-            }
+        extractor_args["youtube"] = {
+            "player_client": ["mweb", "android_vr", "ios", "tv", "web"],
         }
     return opts
 
