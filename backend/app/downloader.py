@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.auth import get_optional_user
-from app.config import CLEANUP_INTERVAL_SECONDS, CLEANUP_MAX_AGE_SECONDS, TEMP_DIR
+from app.config import CLEANUP_INTERVAL_SECONDS, CLEANUP_MAX_AGE_SECONDS, COOKIES_FILE, TEMP_DIR
 from app.database import is_user_pro
 
 logger = logging.getLogger("rizdownloader")
@@ -58,12 +58,27 @@ def detect_platform(url: str) -> str:
     )
 
 
-def _extract_info_sync(url: str) -> dict:
-    ydl_opts = {
+def _base_ydl_opts() -> dict:
+    opts: dict = {
         "quiet": True,
         "no_warnings": True,
-        "skip_download": True,
         "noplaylist": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android_vr", "ios", "tv", "web"],
+            }
+        },
+    }
+    cookies_path = Path(COOKIES_FILE)
+    if cookies_path.is_file() and cookies_path.stat().st_size > 0:
+        opts["cookiefile"] = str(cookies_path)
+    return opts
+
+
+def _extract_info_sync(url: str) -> dict:
+    ydl_opts = {
+        **_base_ydl_opts(),
+        "skip_download": True,
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         return ydl.extract_info(url, download=False)
@@ -120,10 +135,15 @@ async def get_video_info(body: VideoInfoRequest, user=Depends(get_optional_user)
     try:
         info = await asyncio.to_thread(_extract_info_sync, body.url.strip())
     except Exception as exc:
+        err_str = str(exc)
         logger.warning("yt-dlp info error for %s: %s", body.url, exc)
+        if "Sign in to confirm" in err_str or "not a bot" in err_str:
+            detail = "YouTube meminta verifikasi akun/cookies pada IP server ini. Pasang cookies.txt di volume /data/cookies.txt."
+        else:
+            detail = "Gagal mengambil informasi video. Pastikan link bersifat publik dan valid."
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Gagal mengambil informasi video. Pastikan link bersifat publik dan valid.",
+            detail=detail,
         )
 
     return {
@@ -144,9 +164,7 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
 
     if quality == "mp3":
         ydl_opts = {
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
+            **_base_ydl_opts(),
             "format": "bestaudio/best",
             "outtmpl": out_template,
             "postprocessors": [
@@ -160,9 +178,7 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
     else:
         max_h = QUALITY_HEIGHT_MAP.get(quality, 720)
         ydl_opts = {
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
+            **_base_ydl_opts(),
             "format": f"bestvideo[height<={max_h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={max_h}]+bestaudio/best[height<={max_h}]/best",
             "merge_output_format": "mp4",
             "outtmpl": out_template,

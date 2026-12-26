@@ -2,10 +2,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install ffmpeg and curl for yt-dlp merging and healthcheck
+# Install ffmpeg, curl, and nodejs (for yt-dlp YouTube JS extraction)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     curl \
+    nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
