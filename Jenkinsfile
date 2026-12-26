@@ -18,7 +18,8 @@ pipeline {
                     if [ ! -f .env ]; then
                         cp .env.example .env
                     fi
-                    docker compose build --pull
+                    docker compose build backend
+                    docker compose build frontend
                     docker compose up -d --remove-orphans
                 '''
             }
