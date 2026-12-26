@@ -182,7 +182,13 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
         max_h = QUALITY_HEIGHT_MAP.get(quality, 720)
         ydl_opts = {
             **_base_ydl_opts(),
-            "format": f"bestvideo[height<={max_h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={max_h}]+bestaudio/best[height<={max_h}]/best",
+            "format": (
+                f"bestvideo[height<={max_h}][ext=mp4]+bestaudio[ext=m4a]/"
+                f"bestvideo[width<={max_h}][ext=mp4]+bestaudio[ext=m4a]/"
+                f"bestvideo[height<={max_h}]+bestaudio/"
+                f"bestvideo[width<={max_h}]+bestaudio/"
+                f"best[height<={max_h}]/best[width<={max_h}]/best"
+            ),
             "merge_output_format": "mp4",
             "outtmpl": out_template,
         }
