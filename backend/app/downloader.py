@@ -63,15 +63,16 @@ def _base_ydl_opts() -> dict:
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["android_vr", "ios", "tv", "web"],
-            }
-        },
     }
     cookies_path = Path(COOKIES_FILE)
     if cookies_path.is_file() and cookies_path.stat().st_size > 0:
         opts["cookiefile"] = str(cookies_path)
+    else:
+        opts["extractor_args"] = {
+            "youtube": {
+                "player_client": ["android_vr", "ios", "tv", "web"],
+            }
+        }
     return opts
 
 
@@ -79,6 +80,8 @@ def _extract_info_sync(url: str) -> dict:
     ydl_opts = {
         **_base_ydl_opts(),
         "skip_download": True,
+        "check_formats": False,
+        "ignore_no_formats_error": True,
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         return ydl.extract_info(url, download=False)
