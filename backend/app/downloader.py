@@ -58,7 +58,7 @@ def detect_platform(url: str) -> str:
     )
 
 
-def _base_ydl_opts() -> dict:
+def _base_ydl_opts(work_dir: Optional[Path] = None) -> dict:
     opts: dict = {
         "quiet": True,
         "no_warnings": True,
@@ -66,7 +66,14 @@ def _base_ydl_opts() -> dict:
     }
     cookies_path = Path(COOKIES_FILE)
     if cookies_path.is_file() and cookies_path.stat().st_size > 0:
-        opts["cookiefile"] = str(cookies_path)
+        # Copy cookies per job so yt-dlp never overwrites or corrupts /data/cookies.txt
+        if work_dir is not None:
+            work_dir.mkdir(parents=True, exist_ok=True)
+            temp_cookie = work_dir / "cookies.txt"
+            shutil.copy2(cookies_path, temp_cookie)
+            opts["cookiefile"] = str(temp_cookie)
+        else:
+            opts["cookiefile"] = str(cookies_path)
     else:
         opts["extractor_args"] = {
             "youtube": {
@@ -77,14 +84,18 @@ def _base_ydl_opts() -> dict:
 
 
 def _extract_info_sync(url: str) -> dict:
-    ydl_opts = {
-        **_base_ydl_opts(),
-        "skip_download": True,
-        "check_formats": False,
-        "ignore_no_formats_error": True,
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        return ydl.extract_info(url, download=False)
+    temp_info_dir = TEMP_DIR / f"info_{uuid.uuid4()}"
+    try:
+        ydl_opts = {
+            **_base_ydl_opts(temp_info_dir),
+            "skip_download": True,
+            "check_formats": False,
+            "ignore_no_formats_error": True,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            return ydl.extract_info(url, download=False)
+    finally:
+        shutil.rmtree(temp_info_dir, ignore_errors=True)
 
 
 def _build_format_options(info: dict, is_pro: bool) -> list[dict]:
@@ -167,7 +178,7 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
 
     if quality == "mp3":
         ydl_opts = {
-            **_base_ydl_opts(),
+            **_base_ydl_opts(job_dir),
             "format": "bestaudio/best",
             "outtmpl": out_template,
             "postprocessors": [
@@ -181,7 +192,7 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
     else:
         max_h = QUALITY_HEIGHT_MAP.get(quality, 720)
         ydl_opts = {
-            **_base_ydl_opts(),
+            **_base_ydl_opts(job_dir),
             "format": (
                 f"bestvideo[height<={max_h}][ext=mp4]+bestaudio[ext=m4a]/"
                 f"bestvideo[width<={max_h}][ext=mp4]+bestaudio[ext=m4a]/"
@@ -229,10 +240,15 @@ async def download_media(
         file_path = await asyncio.to_thread(_download_media_sync, url.strip(), quality, job_dir)
     except Exception as exc:
         _cleanup_job_dir(job_dir)
+        err_str = str(exc)
         logger.warning("yt-dlp download error for %s (%s): %s", url, quality, exc)
+        if "Sign in to confirm" in err_str or "not a bot" in err_str:
+            detail = "YouTube meminta verifikasi cookies baru. Silakan perbarui /data/cookies.txt dari Incognito."
+        else:
+            detail = "Gagal mengunduh media. Coba kualitas lain atau pastikan video dapat diakses publik."
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Gagal mengunduh media. Coba kualitas lain atau pastikan video dapat diakses publik.",
+            detail=detail,
         )
 
     background_tasks.add_task(_cleanup_job_dir, job_dir)
