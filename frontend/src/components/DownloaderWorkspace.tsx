@@ -102,7 +102,7 @@ export function DownloaderWorkspace({ theme }: { theme: PlatformTheme }) {
     }
   };
 
-  const handleDownload = (fmt: FormatOption) => {
+  const handleDownload = async (fmt: FormatOption) => {
     if (fmt.locked && !user?.is_pro) {
       setShowProModal(true);
       return;
@@ -110,6 +110,7 @@ export function DownloaderWorkspace({ theme }: { theme: PlatformTheme }) {
     if (!videoInfo) return;
 
     setDownloadingId(fmt.id);
+    setError(null);
     const params = new URLSearchParams({
       url: videoInfo.url,
       quality: fmt.id,
@@ -117,14 +118,37 @@ export function DownloaderWorkspace({ theme }: { theme: PlatformTheme }) {
     if (token) params.set("token", token);
 
     const downloadUrl = `/api/download?${params.toString()}`;
-    const anchor = document.createElement("a");
-    anchor.href = downloadUrl;
-    anchor.setAttribute("download", "");
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
+    try {
+      const res = await fetch(downloadUrl);
+      if (!res.ok) {
+        let errMsg = "Gagal mengunduh media.";
+        try {
+          const errData = await res.json();
+          if (errData?.detail) errMsg = errData.detail;
+        } catch {
+          // ignore non-json error body
+        }
+        throw new Error(errMsg);
+      }
 
-    setTimeout(() => setDownloadingId(null), 2500);
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const filename = match?.[1] ? decodeURIComponent(match[1]) : `rizdownloader-${fmt.id}.${fmt.ext}`;
+
+      const blobUrl = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = blobUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Gagal mengunduh media.");
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
