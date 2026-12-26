@@ -207,7 +207,7 @@ def _download_media_sync(url: str, quality: str, job_dir: Path) -> Path:
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
 
-    files = [p for p in job_dir.iterdir() if p.is_file()]
+    files = [p for p in job_dir.iterdir() if p.is_file() and p.name != "cookies.txt"]
     if not files:
         raise RuntimeError("No output file produced by yt-dlp.")
     return files[0]
